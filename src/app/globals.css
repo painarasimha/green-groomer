@@ -7,9 +7,9 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
-  --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-sans);
+  --font-sans: var(--font-body);
+  --font-heading: var(--font-heading);
+  --font-mono: var(--font-mono);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -48,73 +48,88 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/*
+  ARB Grooming — "pet-friendly, subtle, welcoming" palette.
+  Warm cream base, soft coral/peach primary, sage-green accent. Muted, never loud.
+*/
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --radius: 1rem;
+
+  --background: oklch(0.988 0.009 83);   /* warm cream */
+  --foreground: oklch(0.34 0.028 47);    /* soft warm charcoal */
+
+  --card: oklch(0.997 0.004 90);         /* near-white warm */
+  --card-foreground: oklch(0.34 0.028 47);
+  --popover: oklch(0.997 0.004 90);
+  --popover-foreground: oklch(0.34 0.028 47);
+
+  --primary: oklch(0.7 0.135 33);        /* soft coral / peach */
+  --primary-foreground: oklch(0.99 0.01 80);
+
+  --secondary: oklch(0.93 0.035 150);    /* pale sage */
+  --secondary-foreground: oklch(0.36 0.04 155);
+
+  --muted: oklch(0.955 0.014 80);        /* warm muted */
+  --muted-foreground: oklch(0.52 0.025 55);
+
+  --accent: oklch(0.9 0.06 155);         /* sage green accent */
+  --accent-foreground: oklch(0.33 0.045 155);
+
+  --destructive: oklch(0.6 0.2 25);
+
+  --border: oklch(0.9 0.016 70);         /* warm soft border */
+  --input: oklch(0.9 0.016 70);
+  --ring: oklch(0.7 0.135 33);
+
+  --chart-1: oklch(0.7 0.135 33);        /* coral */
+  --chart-2: oklch(0.78 0.09 155);       /* sage */
+  --chart-3: oklch(0.8 0.1 75);          /* warm honey */
+  --chart-4: oklch(0.72 0.1 250);        /* soft blue */
+  --chart-5: oklch(0.75 0.12 340);       /* muted rose */
+
+  --sidebar: oklch(0.975 0.012 82);
+  --sidebar-foreground: oklch(0.34 0.028 47);
+  --sidebar-primary: oklch(0.7 0.135 33);
+  --sidebar-primary-foreground: oklch(0.99 0.01 80);
+  --sidebar-accent: oklch(0.9 0.06 155);
+  --sidebar-accent-foreground: oklch(0.33 0.045 155);
+  --sidebar-border: oklch(0.9 0.016 70);
+  --sidebar-ring: oklch(0.7 0.135 33);
 }
 
+/* Dark mode kept sensible but not a v0 deliverable. */
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --background: oklch(0.23 0.015 55);
+  --foreground: oklch(0.95 0.01 80);
+  --card: oklch(0.27 0.018 55);
+  --card-foreground: oklch(0.95 0.01 80);
+  --popover: oklch(0.27 0.018 55);
+  --popover-foreground: oklch(0.95 0.01 80);
+  --primary: oklch(0.72 0.14 33);
+  --primary-foreground: oklch(0.2 0.02 40);
+  --secondary: oklch(0.34 0.03 150);
+  --secondary-foreground: oklch(0.95 0.01 80);
+  --muted: oklch(0.32 0.02 55);
+  --muted-foreground: oklch(0.72 0.02 70);
+  --accent: oklch(0.4 0.05 155);
+  --accent-foreground: oklch(0.95 0.01 80);
+  --destructive: oklch(0.62 0.2 25);
+  --border: oklch(1 0 0 / 12%);
+  --input: oklch(1 0 0 / 16%);
+  --ring: oklch(0.72 0.14 33);
+  --chart-1: oklch(0.72 0.14 33);
+  --chart-2: oklch(0.7 0.09 155);
+  --chart-3: oklch(0.8 0.1 75);
+  --chart-4: oklch(0.72 0.1 250);
+  --chart-5: oklch(0.75 0.12 340);
+  --sidebar: oklch(0.27 0.018 55);
+  --sidebar-foreground: oklch(0.95 0.01 80);
+  --sidebar-primary: oklch(0.72 0.14 33);
+  --sidebar-primary-foreground: oklch(0.2 0.02 40);
+  --sidebar-accent: oklch(0.4 0.05 155);
+  --sidebar-accent-foreground: oklch(0.95 0.01 80);
+  --sidebar-border: oklch(1 0 0 / 12%);
+  --sidebar-ring: oklch(0.72 0.14 33);
 }
 
 @layer base {
@@ -123,8 +138,22 @@
   }
   body {
     @apply bg-background text-foreground;
+    font-feature-settings: "ss01", "cv01";
   }
   html {
     @apply font-sans;
   }
+  h1, h2, h3, h4, h5 {
+    font-family: var(--font-heading), ui-sans-serif, system-ui, sans-serif;
+    letter-spacing: -0.01em;
+  }
+}
+
+/* Soft, cozy paw-print backdrop used sparingly behind hero/auth surfaces. */
+.paw-field {
+  background-image: radial-gradient(
+    oklch(0.7 0.135 33 / 0.06) 1.6px,
+    transparent 1.6px
+  );
+  background-size: 26px 26px;
 }
