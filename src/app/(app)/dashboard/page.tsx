@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { CalendarPlus, Plus, PawPrint, ArrowRight } from "lucide-react";
-import { getProfile } from "@/lib/auth";
+import { getCurrentUser } from "@/lib/auth";
 import { getMyPets, getMyBookings } from "@/lib/data";
 import { isPast } from "@/lib/format";
 import { PetCard } from "@/components/pet-card";
@@ -9,13 +9,13 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 
 export default async function DashboardPage() {
-  const [profile, pets, bookings] = await Promise.all([
-    getProfile(),
+  const [user, pets, bookings] = await Promise.all([
+    getCurrentUser(),
     getMyPets(),
     getMyBookings(),
   ]);
 
-  const firstName = (profile?.full_name || "there").split(" ")[0];
+  const firstName = (user?.full_name || "there").split(" ")[0];
   const upcoming = bookings
     .filter((b) => !isPast(b.booking_date, b.start_time))
     .slice(-3)

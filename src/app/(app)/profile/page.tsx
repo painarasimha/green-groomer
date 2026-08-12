@@ -6,7 +6,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { getProfile } from "@/lib/auth";
+import { getCurrentUser } from "@/lib/auth";
 
 export default async function ProfilePage({
   searchParams,
@@ -14,7 +14,7 @@ export default async function ProfilePage({
   searchParams: Promise<{ welcome?: string }>;
 }) {
   const { welcome } = await searchParams;
-  const profile = await getProfile();
+  const user = await getCurrentUser();
 
   return (
     <div className="mx-auto max-w-xl">
@@ -38,7 +38,7 @@ export default async function ProfilePage({
         </CardHeader>
         <CardContent>
           <ProfileForm
-            profile={profile}
+            user={user}
             redirectTo={welcome ? "/pets/new?welcome=1" : undefined}
           />
         </CardContent>

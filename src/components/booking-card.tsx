@@ -1,13 +1,13 @@
 import { CalendarDays, Clock, Truck, Home, PawPrint } from "lucide-react";
-import type { BookingWithPets } from "@/lib/data";
+import type { BookingWithPets } from "@/lib/types";
 import { formatStoredTime } from "@/lib/salon-config";
 import { formatDateLong, isPast } from "@/lib/format";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 
 export function BookingCard({ booking }: { booking: BookingWithPets }) {
-  const petNames = booking.booking_pets
-    .map((bp) => bp.pets?.name)
+  const petNames = booking.pets
+    .map((bp) => bp.pet?.name)
     .filter(Boolean) as string[];
   const past = isPast(booking.booking_date, booking.start_time);
 

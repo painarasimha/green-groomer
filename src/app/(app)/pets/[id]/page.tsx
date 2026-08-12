@@ -8,7 +8,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { getPet } from "@/lib/data";
-import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { isDbConfigured } from "@/lib/db";
 
 export default async function EditPetPage({
   params,
@@ -18,7 +18,7 @@ export default async function EditPetPage({
   const { id } = await params;
   const pet = await getPet(id);
 
-  if (!pet && isSupabaseConfigured()) notFound();
+  if (!pet && isDbConfigured()) notFound();
 
   return (
     <div className="mx-auto max-w-2xl">

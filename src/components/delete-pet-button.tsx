@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Trash2, Loader2 } from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
+import { deletePetAction } from "@/app/actions/pets";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -29,11 +29,10 @@ export function DeletePetButton({
 
   async function onDelete() {
     setLoading(true);
-    const supabase = createClient();
-    const { error } = await supabase.from("pets").delete().eq("id", petId);
+    const res = await deletePetAction(petId);
     setLoading(false);
-    if (error) {
-      toast.error(error.message);
+    if (!res.ok) {
+      toast.error(res.error ?? "Could not remove pet.");
       return;
     }
     toast.success(`${petName} removed.`);

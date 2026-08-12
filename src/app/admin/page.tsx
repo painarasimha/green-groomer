@@ -1,7 +1,8 @@
 import { CalendarCheck } from "lucide-react";
-import { getProfile } from "@/lib/auth";
-import { getAdminBookingsForDate, type AdminBooking } from "@/lib/data";
-import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { getCurrentUser } from "@/lib/auth";
+import { getAdminBookingsForDate } from "@/lib/data";
+import type { AdminBooking } from "@/lib/types";
+import { isDbConfigured } from "@/lib/db";
 import { toDateKey, formatDateLong } from "@/lib/format";
 import { AdminBookingCard } from "@/components/admin-booking-card";
 import { Card } from "@/components/ui/card";
@@ -22,20 +23,21 @@ function previewBookings(dateKey: string): AdminBooking[] {
     pickup,
     status: "confirmed",
     created_at: "",
-    profiles: {
+    owner: {
       id: owner,
+      email: "customer@example.com",
       full_name: owner,
       phone: "+91 90000 00000",
       address: "123 Placeholder Street",
       is_admin: false,
       created_at: "",
     },
-    booking_pets: pets.map((name, i) => ({
+    pets: pets.map((name, i) => ({
       id: `${id}-${i}`,
       booking_id: id,
       pet_id: `${id}-pet-${i}`,
       note: null,
-      pets: {
+      pet: {
         id: `${id}-pet-${i}`,
         owner_id: owner,
         name,
@@ -59,16 +61,16 @@ function previewBookings(dateKey: string): AdminBooking[] {
 export default async function AdminDashboardPage() {
   const today = new Date();
   const dateKey = toDateKey(today);
-  const configured = isSupabaseConfigured();
+  const configured = isDbConfigured();
 
-  const [profile, bookings] = await Promise.all([
-    getProfile(),
+  const [user, bookings] = await Promise.all([
+    getCurrentUser(),
     configured
       ? getAdminBookingsForDate(dateKey)
       : Promise.resolve(previewBookings(dateKey)),
   ]);
 
-  const firstName = (profile?.full_name || "there").split(" ")[0];
+  const firstName = (user?.full_name || "there").split(" ")[0];
 
   return (
     <div className="space-y-8">

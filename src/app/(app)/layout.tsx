@@ -1,7 +1,7 @@
 import { AppHeader } from "@/components/app-header";
 import { PreviewBanner } from "@/components/preview-banner";
-import { requireProfile } from "@/lib/auth";
-import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { requireUser } from "@/lib/auth";
+import { isDbConfigured } from "@/lib/db";
 
 export default async function AppLayout({
   children,
@@ -10,11 +10,11 @@ export default async function AppLayout({
 }) {
   // In preview mode there is no auth; show a friendly placeholder identity so the
   // shell renders for design review.
-  const configured = isSupabaseConfigured();
-  const profile = configured ? await requireProfile() : null;
+  const configured = isDbConfigured();
+  const user = configured ? await requireUser() : null;
 
-  const name = profile?.full_name || (configured ? "there" : "Preview User");
-  const isAdmin = profile?.is_admin ?? false;
+  const name = user?.full_name || (configured ? "there" : "Preview User");
+  const isAdmin = user?.is_admin ?? false;
 
   return (
     <div className="flex min-h-screen flex-col">

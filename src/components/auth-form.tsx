@@ -5,8 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
-import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { signInAction, signUpAction } from "@/app/actions/auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -17,7 +16,6 @@ export function AuthForm({ mode }: { mode: Mode }) {
   const router = useRouter();
   const params = useSearchParams();
   const next = params.get("next") || "/dashboard";
-  const configured = isSupabaseConfigured();
 
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -26,46 +24,27 @@ export function AuthForm({ mode }: { mode: Mode }) {
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!configured) {
-      toast.error("Add your Supabase keys to .env.local to enable sign-in.");
-      return;
-    }
     setLoading(true);
-    const supabase = createClient();
-
     try {
       if (mode === "signup") {
-        const { error } = await supabase.auth.signUp({
-          email,
-          password,
-          options: { data: { full_name: fullName } },
-        });
-        if (error) throw error;
-        // If email confirmation is disabled (recommended for this app), a session
-        // is created immediately. Otherwise the user must confirm first.
-        const {
-          data: { session },
-        } = await supabase.auth.getSession();
-        if (!session) {
-          toast.success("Check your email to confirm your account, then log in.");
-          router.push("/login");
+        const res = await signUpAction({ email, password, fullName });
+        if (!res.ok) {
+          toast.error(res.error ?? "Could not create account.");
           return;
         }
         toast.success("Welcome! Let's set up your profile.");
         router.push("/profile?welcome=1");
         router.refresh();
       } else {
-        const { error } = await supabase.auth.signInWithPassword({
-          email,
-          password,
-        });
-        if (error) throw error;
+        const res = await signInAction({ email, password });
+        if (!res.ok) {
+          toast.error(res.error ?? "Could not log in.");
+          return;
+        }
         toast.success("Welcome back!");
         router.push(next);
         router.refresh();
       }
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Something went wrong.");
     } finally {
       setLoading(false);
     }

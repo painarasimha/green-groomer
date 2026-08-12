@@ -19,9 +19,17 @@ day's appointments through an admin portal.
 
 - **Next.js 16** (App Router, TypeScript) — note Next 16 breaking changes: async `cookies()`,
   `middleware` → `proxy.ts` (Node runtime), Turbopack default, `params`/`searchParams` are Promises.
-- **Tailwind CSS v4** + **shadcn/ui** (Radix primitives).
-- **Supabase** — Auth (email/password), Postgres (data), Storage (pet photos, public bucket).
+- **Tailwind CSS v4** + **shadcn/ui** (Base UI primitives).
+- **Neon** (serverless Postgres) via `@neondatabase/serverless`, deployed on **Vercel**.
+- **Custom auth**: scrypt-hashed passwords + a `jose`-signed JWT session cookie.
+- **Cloudinary** for pet-photo storage (unsigned browser uploads; URL stored in DB).
 - Supporting libs: `date-fns`, `lucide-react`.
+
+> **Migration note (2026-08-12):** originally built on Supabase (Auth + Postgres +
+> Storage). Migrated to Neon + custom auth + Cloudinary at the client's request so the
+> whole app deploys on Vercel with Neon attached there. Consequences: all DB writes moved
+> into Server Actions (`src/app/actions/`), and ownership/admin access checks moved into
+> server code (Supabase row-level security is gone).
 
 ## 3. Data model (Postgres)
 

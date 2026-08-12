@@ -1,7 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { PawPrint, Pencil } from "lucide-react";
-import type { Pet } from "@/lib/supabase/types";
+import type { Pet } from "@/lib/types";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 

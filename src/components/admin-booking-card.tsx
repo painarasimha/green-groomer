@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { Clock, Truck, Home, PawPrint, User } from "lucide-react";
-import type { AdminBooking } from "@/lib/data";
+import type { AdminBooking } from "@/lib/types";
 import { formatStoredTime } from "@/lib/salon-config";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 
 export function AdminBookingCard({ booking }: { booking: AdminBooking }) {
-  const petNames = booking.booking_pets
-    .map((bp) => bp.pets?.name)
+  const petNames = booking.pets
+    .map((bp) => bp.pet?.name)
     .filter(Boolean) as string[];
 
   return (
@@ -34,7 +34,7 @@ export function AdminBookingCard({ booking }: { booking: AdminBooking }) {
         <div className="mt-3 flex items-center gap-1.5 text-sm">
           <User className="h-4 w-4 text-muted-foreground" />
           <span className="font-medium">
-            {booking.profiles?.full_name || "Customer"}
+            {booking.owner?.full_name || "Customer"}
           </span>
         </div>
 

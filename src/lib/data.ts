@@ -1,83 +1,138 @@
-import { createClient } from "@/lib/supabase/server";
-import { isSupabaseConfigured } from "@/lib/supabase/config";
-import type { Booking, BookingPet, Pet, Profile } from "@/lib/supabase/types";
+import { sql, isDbConfigured } from "@/lib/db";
+import { getCurrentUser } from "@/lib/auth";
+import { getSessionUserId } from "@/lib/session";
+import type { Pet, BookingWithPets, AdminBooking } from "@/lib/types";
 
-/** All pets belonging to the current user, newest first. */
+/**
+ * All data access is server-only and scoped to the signed-in user (there is no
+ * row-level security in Neon — ownership is enforced here in code). Date/time
+ * columns are cast to text so the shapes stay plain strings. In the tagged
+ * template, `${...}` values are always sent as parameters (injection-safe); the
+ * rest of each query is static SQL.
+ */
+
+/** All pets belonging to the current user, oldest first. */
 export async function getMyPets(): Promise<Pet[]> {
-  if (!isSupabaseConfigured()) return [];
-  const supabase = await createClient();
-  const { data } = await supabase
-    .from("pets")
-    .select("*")
-    .order("created_at", { ascending: true });
-  return data ?? [];
+  const userId = await getSessionUserId();
+  if (!isDbConfigured() || !userId) return [];
+  return (await sql`
+    select id, owner_id, name, photo_url, breed, age, diet, medications, notes,
+           created_at::text as created_at
+    from pets
+    where owner_id = ${userId}
+    order by created_at asc
+  `) as Pet[];
 }
 
-/** A single pet owned by the current user (RLS enforced). */
+/** A single pet owned by the current user. */
 export async function getPet(id: string): Promise<Pet | null> {
-  if (!isSupabaseConfigured()) return null;
-  const supabase = await createClient();
-  const { data } = await supabase
-    .from("pets")
-    .select("*")
-    .eq("id", id)
-    .maybeSingle();
-  return data ?? null;
+  const userId = await getSessionUserId();
+  if (!isDbConfigured() || !userId) return null;
+  const rows = (await sql`
+    select id, owner_id, name, photo_url, breed, age, diet, medications, notes,
+           created_at::text as created_at
+    from pets
+    where id = ${id} and owner_id = ${userId}
+  `) as Pet[];
+  return rows[0] ?? null;
 }
 
-export type BookingWithPets = Booking & {
-  booking_pets: (BookingPet & { pets: Pet | null })[];
-};
-
-/** Current user's bookings, most recent first. */
+/** Current user's bookings (with pets), most recent first. */
 export async function getMyBookings(): Promise<BookingWithPets[]> {
-  if (!isSupabaseConfigured()) return [];
-  const supabase = await createClient();
-  const { data } = await supabase
-    .from("bookings")
-    .select("*, booking_pets(*, pets(*))")
-    .order("booking_date", { ascending: false })
-    .order("start_time", { ascending: false });
-  return (data as BookingWithPets[]) ?? [];
+  const userId = await getSessionUserId();
+  if (!isDbConfigured() || !userId) return [];
+  return (await sql`
+    select
+      b.id, b.owner_id,
+      to_char(b.booking_date, 'YYYY-MM-DD') as booking_date,
+      to_char(b.start_time, 'HH24:MI:SS') as start_time,
+      b.pickup, b.status, b.created_at::text as created_at,
+      coalesce((
+        select json_agg(json_build_object(
+          'id', bp.id, 'booking_id', bp.booking_id, 'pet_id', bp.pet_id, 'note', bp.note,
+          'pet', (select row_to_json(pp) from (
+                    select id, owner_id, name, photo_url, breed, age, diet,
+                           medications, notes, created_at::text as created_at
+                    from pets where id = bp.pet_id) pp)
+        ) order by bp.id)
+        from booking_pets bp where bp.booking_id = b.id
+      ), '[]'::json) as pets
+    from bookings b
+    where b.owner_id = ${userId}
+    order by b.booking_date desc, b.start_time desc
+  `) as BookingWithPets[];
 }
 
-/** Booked start-times for a given date (used to grey out taken slots). */
+/** Booked start-times ("HH:MM") for a date — used to grey out taken slots. */
 export async function getBookedTimes(date: string): Promise<string[]> {
-  if (!isSupabaseConfigured()) return [];
-  const supabase = await createClient();
-  const { data } = await supabase
-    .from("bookings")
-    .select("start_time")
-    .eq("booking_date", date);
-  return (data ?? []).map((r) => (r.start_time as string).slice(0, 5));
+  if (!isDbConfigured()) return [];
+  const rows = (await sql`
+    select to_char(start_time, 'HH24:MI') as t from bookings
+    where booking_date = ${date}
+  `) as { t: string }[];
+  return rows.map((r) => r.t);
 }
 
-// ---------- Admin ----------
+// ---------- Admin (verifies admin in code) ----------
 
-export type AdminBooking = BookingWithPets & { profiles: Profile | null };
-
-/** All bookings for a specific date, with owner + pets (admin only via RLS). */
+/** All bookings for a date, with pets + owner (admin only). */
 export async function getAdminBookingsForDate(
   date: string,
 ): Promise<AdminBooking[]> {
-  if (!isSupabaseConfigured()) return [];
-  const supabase = await createClient();
-  const { data } = await supabase
-    .from("bookings")
-    .select("*, profiles(*), booking_pets(*, pets(*))")
-    .eq("booking_date", date)
-    .order("start_time", { ascending: true });
-  return (data as AdminBooking[]) ?? [];
+  const user = await getCurrentUser();
+  if (!isDbConfigured() || !user?.is_admin) return [];
+  return (await sql`
+    select
+      b.id, b.owner_id,
+      to_char(b.booking_date, 'YYYY-MM-DD') as booking_date,
+      to_char(b.start_time, 'HH24:MI:SS') as start_time,
+      b.pickup, b.status, b.created_at::text as created_at,
+      (select row_to_json(uu) from (
+         select id, email, full_name, phone, address, is_admin,
+                created_at::text as created_at
+         from users where id = b.owner_id) uu) as owner,
+      coalesce((
+        select json_agg(json_build_object(
+          'id', bp.id, 'booking_id', bp.booking_id, 'pet_id', bp.pet_id, 'note', bp.note,
+          'pet', (select row_to_json(pp) from (
+                    select id, owner_id, name, photo_url, breed, age, diet,
+                           medications, notes, created_at::text as created_at
+                    from pets where id = bp.pet_id) pp)
+        ) order by bp.id)
+        from booking_pets bp where bp.booking_id = b.id
+      ), '[]'::json) as pets
+    from bookings b
+    where b.booking_date = ${date}
+    order by b.start_time asc
+  `) as AdminBooking[];
 }
 
-/** A single booking with full detail (admin only via RLS). */
+/** A single booking with full detail (admin only). */
 export async function getAdminBooking(id: string): Promise<AdminBooking | null> {
-  if (!isSupabaseConfigured()) return null;
-  const supabase = await createClient();
-  const { data } = await supabase
-    .from("bookings")
-    .select("*, profiles(*), booking_pets(*, pets(*))")
-    .eq("id", id)
-    .maybeSingle();
-  return (data as AdminBooking) ?? null;
+  const user = await getCurrentUser();
+  if (!isDbConfigured() || !user?.is_admin) return null;
+  const rows = (await sql`
+    select
+      b.id, b.owner_id,
+      to_char(b.booking_date, 'YYYY-MM-DD') as booking_date,
+      to_char(b.start_time, 'HH24:MI:SS') as start_time,
+      b.pickup, b.status, b.created_at::text as created_at,
+      (select row_to_json(uu) from (
+         select id, email, full_name, phone, address, is_admin,
+                created_at::text as created_at
+         from users where id = b.owner_id) uu) as owner,
+      coalesce((
+        select json_agg(json_build_object(
+          'id', bp.id, 'booking_id', bp.booking_id, 'pet_id', bp.pet_id, 'note', bp.note,
+          'pet', (select row_to_json(pp) from (
+                    select id, owner_id, name, photo_url, breed, age, diet,
+                           medications, notes, created_at::text as created_at
+                    from pets where id = bp.pet_id) pp)
+        ) order by bp.id)
+        from booking_pets bp where bp.booking_id = b.id
+      ), '[]'::json) as pets
+    from bookings b
+    where b.id = ${id}
+  `) as AdminBooking[];
+  return rows[0] ?? null;
 }

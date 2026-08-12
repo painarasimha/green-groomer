@@ -4,8 +4,8 @@ import { BookingFlow } from "@/components/booking-flow";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { getMyPets } from "@/lib/data";
-import { isSupabaseConfigured } from "@/lib/supabase/config";
-import type { Pet } from "@/lib/supabase/types";
+import { isDbConfigured } from "@/lib/db";
+import type { Pet } from "@/lib/types";
 
 // Sample pets so the booking UI is fully viewable in preview mode (no Supabase).
 const PREVIEW_PETS: Pet[] = [
@@ -36,7 +36,7 @@ const PREVIEW_PETS: Pet[] = [
 ];
 
 export default async function BookPage() {
-  const configured = isSupabaseConfigured();
+  const configured = isDbConfigured();
   const pets = configured ? await getMyPets() : PREVIEW_PETS;
 
   return (

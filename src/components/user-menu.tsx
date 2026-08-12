@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { LogOut, User as UserIcon, PawPrint, CalendarDays } from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
+import { signOutAction } from "@/app/actions/auth";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -27,8 +27,7 @@ export function UserMenu({ name }: { name: string }) {
       .toUpperCase() || "U";
 
   async function signOut() {
-    const supabase = createClient();
-    await supabase.auth.signOut();
+    await signOutAction();
     router.push("/");
     router.refresh();
   }

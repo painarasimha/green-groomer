@@ -5,16 +5,16 @@ import { UserMenu } from "@/components/user-menu";
 import { PreviewBanner } from "@/components/preview-banner";
 import { Badge } from "@/components/ui/badge";
 import { requireAdmin } from "@/lib/auth";
-import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { isDbConfigured } from "@/lib/db";
 
 export default async function AdminLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const configured = isSupabaseConfigured();
-  const profile = configured ? await requireAdmin() : null;
-  const name = profile?.full_name || (configured ? "Admin" : "Preview Admin");
+  const configured = isDbConfigured();
+  const user = configured ? await requireAdmin() : null;
+  const name = user?.full_name || (configured ? "Admin" : "Preview Admin");
 
   return (
     <div className="flex min-h-screen flex-col bg-muted/30">

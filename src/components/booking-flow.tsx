@@ -12,9 +12,11 @@ import {
   CalendarDays,
   Clock,
 } from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
-import { isSupabaseConfigured } from "@/lib/supabase/config";
-import type { Pet } from "@/lib/supabase/types";
+import {
+  createBookingAction,
+  getAvailabilityAction,
+} from "@/app/actions/bookings";
+import type { Pet } from "@/lib/types";
 import {
   BOOKING,
   generateSlots,
@@ -80,23 +82,18 @@ export function BookingFlow({ pets }: { pets: Pet[] }) {
 
   // Real-time availability: refetch booked slots whenever the date changes.
   useEffect(() => {
-    if (!dateKey || !isSupabaseConfigured()) {
+    if (!dateKey) {
       setBookedTimes([]);
       return;
     }
     let active = true;
     setLoadingSlots(true);
     setTime(null);
-    const supabase = createClient();
-    supabase
-      .from("bookings")
-      .select("start_time")
-      .eq("booking_date", dateKey)
-      .then(({ data }) => {
-        if (!active) return;
-        setBookedTimes((data ?? []).map((r) => (r.start_time as string).slice(0, 5)));
-        setLoadingSlots(false);
-      });
+    getAvailabilityAction(dateKey).then((times) => {
+      if (!active) return;
+      setBookedTimes(times);
+      setLoadingSlots(false);
+    });
     return () => {
       active = false;
     };
@@ -114,69 +111,35 @@ export function BookingFlow({ pets }: { pets: Pet[] }) {
 
   async function onConfirm() {
     if (!canSubmit || !dateKey || !time) return;
-    if (!isSupabaseConfigured()) {
-      toast.error("Add your Supabase keys to .env.local to confirm bookings.");
-      return;
-    }
     setSubmitting(true);
-    const supabase = createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) {
-      setSubmitting(false);
-      toast.error("Please log in again.");
-      return;
-    }
-
-    // Create the booking (DB unique constraint guards against slot races).
-    const { data: booking, error } = await supabase
-      .from("bookings")
-      .insert({
-        owner_id: user.id,
-        booking_date: dateKey,
-        start_time: time,
+    try {
+      const res = await createBookingAction({
+        date: dateKey,
+        time,
         pickup,
-      })
-      .select("id")
-      .single();
+        pets: selectedPetIds.map((petId) => ({
+          petId,
+          note: notes[petId]?.trim() || null,
+        })),
+      });
 
-    if (error || !booking) {
-      setSubmitting(false);
-      if (error?.code === "23505") {
-        toast.error("That slot was just taken. Please pick another time.");
-        // Refresh availability.
-        const { data } = await supabase
-          .from("bookings")
-          .select("start_time")
-          .eq("booking_date", dateKey);
-        setBookedTimes((data ?? []).map((r) => (r.start_time as string).slice(0, 5)));
-        setTime(null);
-      } else {
-        toast.error(error?.message ?? "Could not create booking.");
+      if (!res.ok) {
+        toast.error(res.error ?? "Could not create booking.");
+        if (res.slotTaken) {
+          // Refresh availability so the taken slot greys out.
+          const times = await getAvailabilityAction(dateKey);
+          setBookedTimes(times);
+          setTime(null);
+        }
+        return;
       }
-      return;
-    }
 
-    // Attach pets with their per-pet notes.
-    const rows = selectedPetIds.map((petId) => ({
-      booking_id: booking.id,
-      pet_id: petId,
-      note: notes[petId]?.trim() || null,
-    }));
-    const { error: bpErr } = await supabase.from("booking_pets").insert(rows);
-
-    if (bpErr) {
-      // Roll back the booking so we don't leave an empty one.
-      await supabase.from("bookings").delete().eq("id", booking.id);
+      toast.success("Grooming session booked! 🐾");
+      router.push("/bookings");
+      router.refresh();
+    } finally {
       setSubmitting(false);
-      toast.error(bpErr.message);
-      return;
     }
-
-    toast.success("Grooming session booked! 🐾");
-    router.push("/bookings");
-    router.refresh();
   }
 
   const minDate = startOfDay(new Date());

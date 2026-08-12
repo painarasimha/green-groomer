@@ -16,8 +16,9 @@ import {
   HeartPulse,
   StickyNote,
 } from "lucide-react";
-import { getAdminBooking, type AdminBooking } from "@/lib/data";
-import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { getAdminBooking } from "@/lib/data";
+import type { AdminBooking } from "@/lib/types";
+import { isDbConfigured } from "@/lib/db";
 import { formatStoredTime } from "@/lib/salon-config";
 import { formatDateLong, toDateKey } from "@/lib/format";
 import { Card } from "@/components/ui/card";
@@ -33,21 +34,22 @@ function previewDetail(id: string): AdminBooking {
     pickup: false,
     status: "confirmed",
     created_at: "",
-    profiles: {
+    owner: {
       id: "preview",
+      email: "meera@example.com",
       full_name: "Meera Iyer",
       phone: "+91 90000 00000",
       address: "12 Placeholder Lane, Sample Area, Your City",
       is_admin: false,
       created_at: "",
     },
-    booking_pets: [
+    pets: [
       {
         id: "bp1",
         booking_id: id,
         pet_id: "pet1",
         note: "Nervous around clippers — go slow. Trim nails short.",
-        pets: {
+        pet: {
           id: "pet1",
           owner_id: "preview",
           name: "Luna",
@@ -65,7 +67,7 @@ function previewDetail(id: string): AdminBooking {
         booking_id: id,
         pet_id: "pet2",
         note: "Full groom + summer cut.",
-        pets: {
+        pet: {
           id: "pet2",
           owner_id: "preview",
           name: "Coco",
@@ -110,12 +112,12 @@ export default async function AdminBookingDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const configured = isSupabaseConfigured();
+  const configured = isDbConfigured();
   const booking = configured ? await getAdminBooking(id) : previewDetail(id);
 
   if (!booking) notFound();
 
-  const owner = booking.profiles;
+  const owner = booking.owner;
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
@@ -172,10 +174,10 @@ export default async function AdminBookingDetailPage({
       {/* Pets */}
       <div className="space-y-4">
         <h2 className="font-heading text-lg font-semibold">
-          Pets in this booking ({booking.booking_pets.length})
+          Pets in this booking ({booking.pets.length})
         </h2>
-        {booking.booking_pets.map((bp) => {
-          const pet = bp.pets;
+        {booking.pets.map((bp) => {
+          const pet = bp.pet;
           return (
             <Card key={bp.id} className="p-6">
               <div className="flex items-center gap-4">

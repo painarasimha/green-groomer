@@ -5,9 +5,12 @@ import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { toast } from "sonner";
 import { Loader2, Camera, PawPrint } from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
-import { isSupabaseConfigured } from "@/lib/supabase/config";
-import type { Pet } from "@/lib/supabase/types";
+import { createPetAction, updatePetAction } from "@/app/actions/pets";
+import {
+  isCloudinaryConfigured,
+  uploadToCloudinary,
+} from "@/lib/cloudinary";
+import type { Pet } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -30,7 +33,7 @@ export function PetForm({
   const [medications, setMedications] = useState(pet?.medications ?? "");
   const [notes, setNotes] = useState(pet?.notes ?? "");
 
-  const [photoUrl, setPhotoUrl] = useState<string | null>(pet?.photo_url ?? null);
+  const [photoUrl] = useState<string | null>(pet?.photo_url ?? null);
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(pet?.photo_url ?? null);
   const [saving, setSaving] = useState(false);
@@ -42,66 +45,43 @@ export function PetForm({
       toast.error("Please choose an image under 5 MB.");
       return;
     }
+    if (!isCloudinaryConfigured()) {
+      toast.error("Photo uploads need Cloudinary keys — see the README.");
+      return;
+    }
     setPhotoFile(file);
     setPreview(URL.createObjectURL(file));
   }
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!isSupabaseConfigured()) {
-      toast.error("Add your Supabase keys to .env.local to save pets.");
-      return;
-    }
     setSaving(true);
-    const supabase = createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) {
-      setSaving(false);
-      toast.error("Please log in again.");
-      return;
-    }
-
     try {
       let finalPhotoUrl = photoUrl;
 
       if (photoFile) {
-        const ext = photoFile.name.split(".").pop() || "jpg";
-        const path = `${user.id}/${crypto.randomUUID()}.${ext}`;
-        const { error: upErr } = await supabase.storage
-          .from("pet-photos")
-          .upload(path, photoFile, { upsert: true });
-        if (upErr) throw upErr;
-        finalPhotoUrl = supabase.storage.from("pet-photos").getPublicUrl(path)
-          .data.publicUrl;
+        finalPhotoUrl = await uploadToCloudinary(photoFile);
       }
 
       const payload = {
         name,
-        breed: breed || null,
-        age: age || null,
-        diet: diet || null,
-        medications: medications || null,
-        notes: notes || null,
-        photo_url: finalPhotoUrl,
+        photoUrl: finalPhotoUrl,
+        breed,
+        age,
+        diet,
+        medications,
+        notes,
       };
 
-      if (pet) {
-        const { error } = await supabase
-          .from("pets")
-          .update(payload)
-          .eq("id", pet.id);
-        if (error) throw error;
-        toast.success(`${name} updated.`);
-      } else {
-        const { error } = await supabase
-          .from("pets")
-          .insert({ ...payload, owner_id: user.id });
-        if (error) throw error;
-        toast.success(`${name} added.`);
-      }
+      const res = pet
+        ? await updatePetAction(pet.id, payload)
+        : await createPetAction(payload);
 
+      if (!res.ok) {
+        toast.error(res.error ?? "Could not save pet.");
+        return;
+      }
+      toast.success(pet ? `${name} updated.` : `${name} added.`);
       router.push(redirectTo);
       router.refresh();
     } catch (err) {

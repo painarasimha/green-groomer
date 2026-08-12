@@ -4,59 +4,41 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
-import { isSupabaseConfigured } from "@/lib/supabase/config";
-import type { Profile } from "@/lib/supabase/types";
+import { updateProfileAction } from "@/app/actions/profile";
+import type { User } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
 export function ProfileForm({
-  profile,
+  user,
   redirectTo,
 }: {
-  profile: Profile | null;
+  user: User | null;
   redirectTo?: string;
 }) {
   const router = useRouter();
-  const [fullName, setFullName] = useState(profile?.full_name ?? "");
-  const [phone, setPhone] = useState(profile?.phone ?? "");
-  const [address, setAddress] = useState(profile?.address ?? "");
+  const [fullName, setFullName] = useState(user?.full_name ?? "");
+  const [phone, setPhone] = useState(user?.phone ?? "");
+  const [address, setAddress] = useState(user?.address ?? "");
   const [loading, setLoading] = useState(false);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!isSupabaseConfigured()) {
-      toast.error("Add your Supabase keys to .env.local to save changes.");
-      return;
-    }
     setLoading(true);
-    const supabase = createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) {
+    try {
+      const res = await updateProfileAction({ fullName, phone, address });
+      if (!res.ok) {
+        toast.error(res.error ?? "Could not save profile.");
+        return;
+      }
+      toast.success("Profile saved.");
+      if (redirectTo) router.push(redirectTo);
+      router.refresh();
+    } finally {
       setLoading(false);
-      toast.error("Please log in again.");
-      return;
     }
-
-    const { error } = await supabase
-      .from("profiles")
-      .update({ full_name: fullName, phone, address })
-      .eq("id", user.id);
-
-    setLoading(false);
-    if (error) {
-      toast.error(error.message);
-      return;
-    }
-    toast.success("Profile saved.");
-    if (redirectTo) {
-      router.push(redirectTo);
-    }
-    router.refresh();
   }
 
   return (
@@ -85,9 +67,7 @@ export function ProfileForm({
       <div className="space-y-1.5">
         <Label htmlFor="address">
           Address{" "}
-          <span className="font-normal text-muted-foreground">
-            (for pickups)
-          </span>
+          <span className="font-normal text-muted-foreground">(for pickups)</span>
         </Label>
         <Textarea
           id="address"
