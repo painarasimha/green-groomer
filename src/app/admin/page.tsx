@@ -5,7 +5,17 @@ import type { AdminBooking } from "@/lib/types";
 import { isDbConfigured } from "@/lib/db";
 import { toDateKey, formatDateLong } from "@/lib/format";
 import { AdminBookingCard } from "@/components/admin-booking-card";
+import { AdminDateNav } from "@/components/admin-date-nav";
 import { Card } from "@/components/ui/card";
+
+/** Validate a ?date=YYYY-MM-DD param; fall back to today if missing/invalid. */
+function resolveDateKey(raw: string | undefined): string {
+  if (raw && /^\d{4}-\d{2}-\d{2}$/.test(raw)) {
+    const d = new Date(`${raw}T00:00:00`);
+    if (!Number.isNaN(d.getTime())) return raw;
+  }
+  return toDateKey(new Date());
+}
 
 // Sample bookings so the admin grid is viewable in preview mode (no Supabase).
 function previewBookings(dateKey: string): AdminBooking[] {
@@ -58,9 +68,14 @@ function previewBookings(dateKey: string): AdminBooking[] {
   ];
 }
 
-export default async function AdminDashboardPage() {
-  const today = new Date();
-  const dateKey = toDateKey(today);
+export default async function AdminDashboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ date?: string }>;
+}) {
+  const { date } = await searchParams;
+  const dateKey = resolveDateKey(date);
+  const isToday = dateKey === toDateKey(new Date());
   const configured = isDbConfigured();
 
   const [user, bookings] = await Promise.all([
@@ -71,14 +86,29 @@ export default async function AdminDashboardPage() {
   ]);
 
   const firstName = (user?.full_name || "there").split(" ")[0];
+  const petCount = bookings.reduce((n, b) => n + b.pets.length, 0);
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <div>
         <h1 className="font-heading text-3xl font-bold">Hello, {firstName} 👋</h1>
         <p className="mt-1 text-muted-foreground">
-          Here are today&apos;s grooming sessions — {formatDateLong(dateKey)}.
+          Pick a date to see the day&apos;s grooming sessions and plan ahead.
         </p>
+      </div>
+
+      <AdminDateNav date={dateKey} />
+
+      <div className="flex items-baseline justify-between gap-4">
+        <h2 className="font-heading text-xl font-semibold">
+          {isToday ? "Today" : formatDateLong(dateKey)}
+        </h2>
+        {bookings.length > 0 && (
+          <p className="text-sm text-muted-foreground">
+            {bookings.length} booking{bookings.length === 1 ? "" : "s"} ·{" "}
+            {petCount} pet{petCount === 1 ? "" : "s"}
+          </p>
+        )}
       </div>
 
       {bookings.length === 0 ? (
@@ -87,10 +117,10 @@ export default async function AdminDashboardPage() {
             <CalendarCheck className="h-8 w-8" />
           </span>
           <h2 className="font-heading text-lg font-semibold">
-            No bookings for today
+            No bookings for this day
           </h2>
           <p className="max-w-sm text-muted-foreground">
-            When customers book for today, their appointments appear here.
+            Bookings for {formatDateLong(dateKey)} will appear here.
           </p>
         </Card>
       ) : (
