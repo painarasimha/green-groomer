@@ -7,11 +7,11 @@
  */
 export const SALON = {
   // TODO(client): real business name
-  name: "ARB Pet Grooming",
+  name: "Green Groomer",
   tagline: "Gentle, loving grooming for the pets you adore.",
   // TODO(client): real contact details
   phone: "+91 90000 00000",
-  email: "hello@arbgrooming.example",
+  email: "hello@greengroomer.example",
   // TODO(client): real address (shown to customers + used in booking context)
   address: "123 Placeholder Street, Your City",
   // TODO(client): real opening hours copy for the landing page
