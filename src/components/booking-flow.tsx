@@ -105,6 +105,15 @@ export function BookingFlow({ pets }: { pets: Pet[] }) {
     );
   }
 
+  // A slot is "past" only when booking for today and its start time has passed
+  // (uses the visitor's local clock — right for a single-city salon).
+  function isSlotPast(slotValue: string): boolean {
+    if (!dateKey || dateKey !== toDateKey(new Date())) return false;
+    const [h, m] = slotValue.split(":").map(Number);
+    const now = new Date();
+    return h * 60 + m <= now.getHours() * 60 + now.getMinutes();
+  }
+
   const selectedPets = pets.filter((p) => selectedPetIds.includes(p.id));
   const canSubmit =
     selectedPetIds.length > 0 && !!dateKey && !!time && !submitting;
@@ -238,32 +247,48 @@ export function BookingFlow({ pets }: { pets: Pet[] }) {
                   <Loader2 className="h-4 w-4 animate-spin" /> Checking availability…
                 </div>
               ) : date ? (
-                <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-                  {SLOTS.map((slot) => {
-                    const taken = bookedTimes.includes(slot.value);
-                    const active = time === slot.value;
-                    return (
-                      <button
-                        key={slot.value}
-                        type="button"
-                        disabled={taken}
-                        onClick={() => setTime(slot.value)}
-                        className={cn(
-                          "rounded-xl border px-2 py-2 text-sm font-medium transition-colors",
-                          taken &&
-                            "cursor-not-allowed border-dashed text-muted-foreground/40 line-through",
-                          !taken &&
-                            !active &&
-                            "border-border hover:border-primary hover:bg-primary/5",
-                          active &&
-                            "border-primary bg-primary text-primary-foreground",
-                        )}
-                      >
-                        {slot.label}
-                      </button>
-                    );
-                  })}
-                </div>
+                <>
+                  <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+                    {SLOTS.map((slot) => {
+                      const taken = bookedTimes.includes(slot.value);
+                      const past = isSlotPast(slot.value);
+                      const disabled = taken || past;
+                      const active = time === slot.value;
+                      return (
+                        <button
+                          key={slot.value}
+                          type="button"
+                          disabled={disabled}
+                          onClick={() => setTime(slot.value)}
+                          title={past ? "This time has passed" : undefined}
+                          className={cn(
+                            "rounded-xl border px-2 py-2 text-sm font-medium transition-colors",
+                            taken &&
+                              "cursor-not-allowed border-dashed text-muted-foreground/40 line-through",
+                            past &&
+                              !taken &&
+                              "cursor-not-allowed border-dashed text-muted-foreground/40",
+                            !disabled &&
+                              !active &&
+                              "border-border hover:border-primary hover:bg-primary/5",
+                            active &&
+                              "border-primary bg-primary text-primary-foreground",
+                          )}
+                        >
+                          {slot.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {SLOTS.every(
+                    (s) => bookedTimes.includes(s.value) || isSlotPast(s.value),
+                  ) && (
+                    <p className="mt-3 text-sm text-muted-foreground">
+                      No more time slots available for this day — please pick
+                      another date.
+                    </p>
+                  )}
+                </>
               ) : (
                 <p className="py-8 text-sm text-muted-foreground">
                   No date selected yet.
