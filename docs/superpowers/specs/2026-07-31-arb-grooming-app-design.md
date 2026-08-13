@@ -22,14 +22,16 @@ day's appointments through an admin portal.
 - **Tailwind CSS v4** + **shadcn/ui** (Base UI primitives).
 - **Neon** (serverless Postgres) via `@neondatabase/serverless`, deployed on **Vercel**.
 - **Custom auth**: scrypt-hashed passwords + a `jose`-signed JWT session cookie.
-- **Cloudinary** for pet-photo storage (unsigned browser uploads; URL stored in DB).
+- **Cloudflare R2** for pet-photo storage (browser uploads via a server-minted
+  presigned URL; public URL stored in DB). Uses `aws4fetch` to sign.
 - Supporting libs: `date-fns`, `lucide-react`.
 
 > **Migration note (2026-08-12):** originally built on Supabase (Auth + Postgres +
-> Storage). Migrated to Neon + custom auth + Cloudinary at the client's request so the
-> whole app deploys on Vercel with Neon attached there. Consequences: all DB writes moved
-> into Server Actions (`src/app/actions/`), and ownership/admin access checks moved into
-> server code (Supabase row-level security is gone).
+> Storage). Migrated to Neon + custom auth at the client's request so the whole app
+> deploys on Vercel. Photo storage is Cloudflare R2 (the client picked R2 over
+> Cloudinary). Consequences: all DB writes moved into Server Actions
+> (`src/app/actions/`), and ownership/admin access checks moved into server code
+> (Supabase row-level security is gone).
 
 ## 3. Data model (Postgres)
 

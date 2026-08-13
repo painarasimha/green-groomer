@@ -7,7 +7,7 @@ an admin portal.
 
 Built with **Next.js 16** (App Router, TypeScript), **Tailwind CSS v4**,
 **shadcn/ui** (Base UI), **Neon** (serverless Postgres), custom email/password
-auth, and **Cloudinary** for pet photos. Designed to deploy on **Vercel**.
+auth, and **Cloudflare R2** for pet photos. Designed to deploy on **Vercel**.
 
 > No payment gateway and no email/SMS notifications — intentionally out of scope.
 
@@ -41,8 +41,9 @@ auth, and **Cloudinary** for pet photos. Designed to deploy on **Vercel**.
 - **Auth:** passwords hashed with Node's built-in scrypt (`src/lib/password.ts`),
   session is a `jose`-signed JWT in an httpOnly cookie (`src/lib/session.ts`). The
   Next.js 16 `proxy.ts` (renamed middleware, Node runtime) gates protected routes.
-- **Photos:** uploaded straight from the browser to Cloudinary (unsigned preset);
-  only the resulting URL is stored in Neon.
+- **Photos:** the browser uploads straight to Cloudflare R2 via a short-lived
+  presigned URL minted by the server (`src/app/actions/storage.ts`); only the
+  resulting public URL is stored in Neon.
 
 ---
 
@@ -67,13 +68,32 @@ existing Neon project). Vercel injects **`DATABASE_URL`** automatically.
 Then create the tables: open the **Neon Console → SQL Editor**, paste the contents
 of [`db/schema.sql`](db/schema.sql), and **Run**.
 
-### 3. Add Cloudinary (pet photos)
-Create a free account at [cloudinary.com](https://cloudinary.com). Then:
-- **Settings → Upload → Upload presets → Add** an **Unsigned** preset; note its name.
-- Note your **Cloud name** (dashboard home).
-- In Vercel **Settings → Environment Variables**, add:
-  - `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME`
-  - `NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET`
+### 3. Add Cloudflare R2 (pet photos)
+In the Cloudflare dashboard → **R2**:
+1. **Create a bucket** (e.g. `arb-grooming`).
+2. **Enable public access:** bucket → Settings → Public access → allow the
+   **r2.dev** subdomain (or connect a custom domain). Copy that public base URL.
+3. **Create an API token:** R2 → Manage API Tokens → Create → **Object Read & Write**.
+   Note the **Access Key ID** and **Secret Access Key**.
+4. **Add a CORS policy** to the bucket (Settings → CORS) so the browser can PUT:
+   ```json
+   [
+     {
+       "AllowedOrigins": ["http://localhost:3000", "https://YOUR-APP.vercel.app"],
+       "AllowedMethods": ["PUT", "GET"],
+       "AllowedHeaders": ["*"]
+     }
+   ]
+   ```
+5. Add these env vars (Vercel **Settings → Environment Variables**, and your local
+   `.env.local`):
+   - `R2_ACCOUNT_ID` — your Cloudflare account id
+   - `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` — from the API token
+   - `R2_BUCKET` — the bucket name
+   - `R2_PUBLIC_BASE_URL` — the public r2.dev URL (or custom domain), no trailing slash
+
+> Photos are optional — skip this and the app works fine; pets just show a paw
+> placeholder until R2 is configured.
 
 ### 4. Add the auth secret
 In Vercel env vars, add **`AUTH_SECRET`** — a long random string. Generate one:
@@ -120,8 +140,10 @@ npm start       # run the production build
 | --- | --- | --- |
 | `DATABASE_URL` | Vercel Neon integration / Neon Console | Postgres connection |
 | `AUTH_SECRET` | you generate it | signs session cookies |
-| `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME` | Cloudinary dashboard | image uploads |
-| `NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET` | Cloudinary (unsigned preset) | image uploads |
+| `R2_ACCOUNT_ID` | Cloudflare dashboard | pet-photo uploads |
+| `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` | R2 API token | pet-photo uploads |
+| `R2_BUCKET` | your R2 bucket name | pet-photo uploads |
+| `R2_PUBLIC_BASE_URL` | R2 public URL / custom domain | serving pet photos |
 
 ---
 

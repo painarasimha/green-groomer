@@ -6,10 +6,7 @@ import Image from "next/image";
 import { toast } from "sonner";
 import { Loader2, Camera, PawPrint } from "lucide-react";
 import { createPetAction, updatePetAction } from "@/app/actions/pets";
-import {
-  isCloudinaryConfigured,
-  uploadToCloudinary,
-} from "@/lib/cloudinary";
+import { uploadPetPhoto } from "@/lib/upload";
 import type { Pet } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -45,10 +42,6 @@ export function PetForm({
       toast.error("Please choose an image under 5 MB.");
       return;
     }
-    if (!isCloudinaryConfigured()) {
-      toast.error("Photo uploads need Cloudinary keys — see the README.");
-      return;
-    }
     setPhotoFile(file);
     setPreview(URL.createObjectURL(file));
   }
@@ -60,7 +53,7 @@ export function PetForm({
       let finalPhotoUrl = photoUrl;
 
       if (photoFile) {
-        finalPhotoUrl = await uploadToCloudinary(photoFile);
+        finalPhotoUrl = await uploadPetPhoto(photoFile);
       }
 
       const payload = {
